@@ -1,0 +1,52 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: webmonitor-postgres-compose
+    environment:
+      POSTGRES_USER: webmonitor
+      POSTGRES_PASSWORD: webmonitor123
+      POSTGRES_DB: webmonitor
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U webmonitor -d webmonitor"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: .
+    container_name: webmonitor-backend
+    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      DEBUG: "false"
+      DATABASE_URL: postgresql+asyncpg://webmonitor:webmonitor123@postgres:5432/webmonitor
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_MODEL: llama-3.1-8b-instant
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./:/app
+
+  frontend:
+    build: .
+    container_name: webmonitor-frontend
+    command: python -m streamlit run streamlit_app.py --server.address 0.0.0.0 --server.port 8501
+    environment:
+      API_BASE_URL: http://backend:8000/api
+    ports:
+      - "8501:8501"
+    depends_on:
+      - backend
+    volumes:
+      - ./:/app
+
+volumes:
+  postgres_data:
