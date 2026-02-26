@@ -55,30 +55,27 @@ Edit `.env` and set at minimum:
 ```ini
 GROQ_API_KEY=your_groq_api_key_here
 GROQ_MODEL=llama-3.1-8b-instant
-DATABASE_URL=sqlite+aiosqlite:///./webmonitor.db
+DATABASE_URL=postgresql+asyncpg://webmonitor:webmonitor123@localhost:5432/webmonitor
 ```
 
-For **PostgreSQL** (production), change `DATABASE_URL` to:
+### Local PostgreSQL Setup (Recommended)
 
-```ini
-DATABASE_URL=postgresql+asyncpg://user:password@host:5432/webmonitor
+Use Docker to start PostgreSQL locally:
+
+```cmd
+docker run --name webmonitor-postgres ^
+  -e POSTGRES_USER=webmonitor ^
+  -e POSTGRES_PASSWORD=webmonitor123 ^
+  -e POSTGRES_DB=webmonitor ^
+  -p 5432:5432 ^
+  -d postgres:16
 ```
 
-and install the async driver:
+If you already have PostgreSQL installed locally, create the same DB/user and keep the same `DATABASE_URL` format.
+
+## 5. Run Database Migrations
 
 ```bash
-pip install asyncpg
-```
-
-## 5. Run Database Migrations (Optional)
-
-Tables are auto-created on startup for SQLite. For production with Alembic:
-
-```bash
-# Generate an initial migration
-alembic revision --autogenerate -m "initial"
-
-# Apply migrations
 alembic upgrade head
 ```
 
@@ -116,8 +113,8 @@ Swagger docs: **http://localhost:8000/docs**
 
 In a **separate terminal** (with the same virtual environment activated):
 
-```bash
-export API_BASE_URL=http://localhost:8000/api   # default
+```cmd
+set API_BASE_URL=http://localhost:8000/api
 streamlit run streamlit_app.py --server.port 8501
 ```
 
@@ -176,7 +173,9 @@ web-monitor/
 ├── .env.example                 # Environment variable template
 ├── requirements.txt             # pip dependencies
 ├── pyproject.toml               # Poetry config + ruff settings
-└── HOW_TO_RUN.md                # This file
+├── docs/
+│   ├── README.md                # Project overview
+│   └── HOW_TO_RUN.md            # This file
 ```
 
 ---
@@ -230,10 +229,10 @@ Set `API_BASE_URL` in the Streamlit service to point to your deployed backend UR
 - **SQLAlchemy 2.0 style** with async sessions (`AsyncSession`)
 - **UUID primary keys** for all models
 - **Service layer pattern** — business logic in `app/services/`, not in routes
-- **Async throughout** — no blocking calls in async routes (`httpx`, `aiosqlite`)
+- **Async throughout** — no blocking calls in async routes (`httpx`, `asyncpg`)
 - **Auto-pruning** — only the latest 5 check runs per URL are kept
 - **Graceful LLM failures** — timeouts and errors return descriptive messages instead of crashing
-- **PostgreSQL-ready** — swap `DATABASE_URL` and install `asyncpg` for production
+- **PostgreSQL-first** — same database engine for local and production
 
 ---
 

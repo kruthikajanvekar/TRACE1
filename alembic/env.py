@@ -7,10 +7,15 @@ from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+from app.core.config import get_settings
 from app.models import Base  # noqa: F401 – ensures all models are registered
 
 # Alembic Config object
 config = context.config
+settings = get_settings()
+
+# Keep Alembic migrations on the same database URL used by the app.
+config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

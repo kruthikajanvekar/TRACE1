@@ -3,7 +3,7 @@ name = "web-monitor"
 version = "1.0.0"
 description = "Production-ready Web Monitor + Summary application"
 authors = ["Web Monitor Team"]
-readme = "README.md"
+readme = "docs/README.md"
 packages = [{include = "app"}]
 
 [tool.poetry.dependencies]

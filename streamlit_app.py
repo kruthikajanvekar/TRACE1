@@ -1,5 +1,3 @@
-"""Streamlit frontend for Web Monitor."""
-
 import os
 from datetime import datetime
 from urllib.parse import quote_plus, urlparse
@@ -12,10 +10,7 @@ API_BASE = os.getenv("API_BASE_URL", "http://localhost:8000/api")
 st.set_page_config(page_title="Web Monitor", page_icon="🔍", layout="wide")
 st.title("🔍 Web Monitor + Summary")
 
-
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 def api_get(path: str):
     """GET request to backend."""
@@ -84,30 +79,26 @@ def format_snippet_ids(added_snippets: str, max_items: int = 12) -> str:
     lines = [line.strip() for line in added_snippets.splitlines() if line.strip()]
     return "\n".join(f"S{idx}. {line}" for idx, line in enumerate(lines[:max_items], start=1))
 
-
-# ---------------------------------------------------------------------------
 # Sidebar – Health check
-# ---------------------------------------------------------------------------
 
 with st.sidebar:
     st.header("System Health")
     if st.button("Check Health"):
         render_health_panel()
 
-# ---------------------------------------------------------------------------
 # Tab layout
-# ---------------------------------------------------------------------------
 
 tab_home, tab_projects, tab_monitor, tab_history, tab_status = st.tabs(
     ["Home", "Projects & Links", "Monitor", "History", "Status"]
 )
-
-
 def _parse_wayback_ts(ts: str) -> datetime | None:
     """Convert Wayback timestamp to datetime."""
     if len(ts) != 14 or not ts.isdigit():
         return None
-    return datetime.strptime(ts, "%Y%m%d%H%M%S")
+    try:
+        return datetime.strptime(ts, "%Y%m%d%H%M%S")
+    except ValueError:
+        return None
 
 
 def _pick_snapshot_for_date(
@@ -234,9 +225,7 @@ def render_wayback_compare_for_url(url: str, state_prefix: str) -> None:
                 else:
                     st.info("No textual differences were found for that snapshot pair.")
 
-# ---------------------------------------------------------------------------
 # Tab 0 - Home
-# ---------------------------------------------------------------------------
 
 with tab_home:
     st.subheader("How it works")
@@ -246,9 +235,7 @@ with tab_home:
     st.write("4. Review diffs, summaries, and snippet evidence.")
     st.write("5. Use History to inspect recent checks per link.")
 
-# ---------------------------------------------------------------------------
 # Tab 1 – Projects & Links
-# ---------------------------------------------------------------------------
 
 with tab_projects:
     st.subheader("Create Project")
@@ -318,10 +305,7 @@ with tab_projects:
                     st.success("Project deleted.")
                     st.rerun()
 
-
-# ---------------------------------------------------------------------------
 # Tab 2 – Monitor (Check Now)
-# ---------------------------------------------------------------------------
 
 with tab_monitor:
     st.subheader("Monitoring Check")
@@ -357,10 +341,7 @@ with tab_monitor:
                 state_prefix=f"monitor_snapshot_{selected_link['id']}",
             )
 
-
-# ---------------------------------------------------------------------------
 # Tab 3 – History
-# ---------------------------------------------------------------------------
 
 with tab_history:
     st.subheader("Check Run History")
@@ -396,10 +377,7 @@ with tab_history:
                         if run.get("diff_text"):
                             st.code(run["diff_text"][:5000], language="diff")
 
-
-# ---------------------------------------------------------------------------
 # Tab 4 - Status
-# ---------------------------------------------------------------------------
 
 with tab_status:
     st.subheader("System Status")
@@ -408,5 +386,4 @@ with tab_status:
         render_health_panel()
     else:
         st.info("Click 'Refresh Status' to load current health details.")
-
 
